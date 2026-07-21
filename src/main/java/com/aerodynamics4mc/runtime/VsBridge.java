@@ -21,7 +21,6 @@ import net.minecraftforge.fml.ModList;
 public final class VsBridge {
     private static final String VS_MOD_ID = "valkyrienskies";
     private static volatile Boolean cachedAvailable;
-    private static volatile boolean attachmentRegistered;
 
     private VsBridge() {
     }
@@ -39,21 +38,6 @@ public final class VsBridge {
         }
         cachedAvailable = loaded;
         return loaded;
-    }
-
-    /**
-     * Register the per-ship aerodynamic-force attachment with VS Core. Idempotent.
-     */
-    public static void ensureAttachmentRegistered() {
-        if (!available() || attachmentRegistered) {
-            return;
-        }
-        try {
-            VsBridgeImpl.registerAttachment();
-            attachmentRegistered = true;
-        } catch (Throwable t) {
-            attachmentRegistered = true; // don't keep retrying on permanent failure
-        }
     }
 
     /**
@@ -81,22 +65,22 @@ public final class VsBridge {
 
     /**
      * For every loaded ship in every dimension, sample the wind at its worldspace
-     * center, compute aerodynamic force/torque, and stash the result in a per-ship
-     * attachment to be applied on the next physics tick.
+     * center of mass and publish it to the ship's VS playtest
+     * {@code DragController}. The physics engine computes drag/lift from the
+     * ship's geometry on the physics thread — no manual force application.
      */
-    public static void tickShipForces(MinecraftServer server, WindSampler sampler, long gameTick) {
+    public static void tickShipWind(MinecraftServer server, WindSampler sampler) {
         if (!available() || server == null || sampler == null) {
             return;
         }
-        ensureAttachmentRegistered();
         try {
-            VsBridgeImpl.tickShipForces(server, sampler, gameTick);
+            VsBridgeImpl.tickShipWind(server, sampler);
         } catch (Throwable ignored) {
         }
     }
 
     /**
-     * Sampler used by {@link #tickShipForces} to query the wind field at the
+     * Sampler used by {@link #tickShipWind} to query the wind field at the
      * ship's worldspace position. Indirected through this interface so the
      * facade does not need to import {@link com.aerodynamics4mc.runtime.AeroServerRuntime}.
      */

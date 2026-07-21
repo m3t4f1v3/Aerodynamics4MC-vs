@@ -2918,7 +2918,7 @@ public final class AeroServerRuntime {
             lastMaxFlowSpeed = frame.maxSpeed();
         }
         updateSimulationRate(publishedSteps);
-        VsBridge.tickShipForces(server, AeroServerRuntime::sampleFlow, tickCounter);
+        VsBridge.tickShipWind(server, AeroServerRuntime::sampleFlow);
         recordMainThreadPhase(MAIN_THREAD_PHASE_TOTAL, System.nanoTime() - tickStartNanos);
     }
 
